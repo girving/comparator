@@ -73,7 +73,10 @@ def queryLeanPrefix (projectDir : System.FilePath) : IO System.FilePath := do
   return out.trimAscii.toString
 
 def buildLandrunArgs (spawnArgs : LandrunArgs) : Array String :=
-  let args := #["--best-effort", "--ro", "/", "--rw", "/dev", "-ldd", "-add-exec"]
+  -- Use --rox instead of --ro for the root filesystem: landrun v0.1.13's
+  -- --add-exec flag is broken (execve gets EACCES despite Landlock rules
+  -- showing EXECUTE). --rox grants read+execute (still no write).
+  let args := #["--best-effort", "--rox", "/", "--rw", "/dev"]
   let args := spawnArgs.envPass.foldl (init := args) (fun acc env => acc ++ #["--env", env])
   let args := spawnArgs.readablePaths.foldl (init := args) (fun acc path => acc ++ #["--ro", path.toString])
   let args := spawnArgs.writablePaths.foldl (init := args) (fun acc path => acc ++ #["--rwx", path.toString])
